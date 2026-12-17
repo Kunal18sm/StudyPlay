@@ -6,6 +6,7 @@ const STORAGE_KEYS = {
   API_KEY: 'myplaylist_yt_api_key_v1',
   STUDY_LOGS: 'myplaylist_study_logs_v1',
   SETTINGS: 'myplaylist_settings_v1',
+  CATEGORIES: 'myplaylist_categories_v1',
 };
 
 /**
@@ -139,6 +140,34 @@ export function getStorageUsage() {
 }
 
 /**
+ * Gets user-created custom categories from localStorage
+ */
+export function getSavedCategories() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return [...new Set(parsed.map((c) => String(c).trim()).filter(Boolean))];
+  } catch (e) {
+    console.error('Error reading categories from localStorage:', e);
+    return [];
+  }
+}
+
+/**
+ * Saves user-created custom categories to localStorage
+ */
+export function saveCategories(categories) {
+  try {
+    const clean = [...new Set((categories || []).map((c) => String(c).trim()).filter(Boolean))];
+    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(clean));
+  } catch (e) {
+    console.error('Failed to save categories to localStorage:', e);
+  }
+}
+
+/**
  * Exports all app data into a downloadable JSON backup
  */
 export function exportAppData() {
@@ -148,6 +177,7 @@ export function exportAppData() {
     playlists: getSavedPlaylists(),
     activeId: localStorage.getItem(STORAGE_KEYS.ACTIVE_PLAYLIST_ID),
     studyLogs: getStudyLogs(),
+    categories: getSavedCategories(),
   };
 
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -172,6 +202,9 @@ export function importAppData(jsonString) {
     if (data.studyLogs) {
       localStorage.setItem(STORAGE_KEYS.STUDY_LOGS, JSON.stringify(data.studyLogs));
     }
+    if (Array.isArray(data.categories)) {
+      saveCategories(data.categories);
+    }
     if (data.activeId) {
       setActivePlaylistId(data.activeId);
     }
@@ -188,5 +221,6 @@ export function clearAllStorage() {
   localStorage.removeItem(STORAGE_KEYS.PLAYLISTS);
   localStorage.removeItem(STORAGE_KEYS.ACTIVE_PLAYLIST_ID);
   localStorage.removeItem(STORAGE_KEYS.STUDY_LOGS);
+  localStorage.removeItem(STORAGE_KEYS.CATEGORIES);
   // Keep API key so user doesn't lose it unless they explicitly delete it
 }

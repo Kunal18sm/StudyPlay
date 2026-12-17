@@ -16,25 +16,20 @@ import {
   fetchPlaylistFromApi, 
   DEMO_PLAYLISTS 
 } from '../utils/youtubeApi';
-
-const CATEGORIES = [
-  'Web Development',
-  'DSA & Coding',
-  'Python & AI',
-  'Academics',
-  'Exams',
-  'Other',
-];
+import CategorySelector from './CategorySelector';
 
 export default function AddPlaylistModal({ 
   isOpen, 
   onClose, 
   onAddPlaylist, 
-  apiKey 
+  apiKey,
+  categories = [],
+  onCreateCategory,
+  onDeleteCategory
 }) {
   const [tab, setTab] = useState('url'); // 'url' | 'curated'
   const [urlInput, setUrlInput] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Web Development');
+  const [selectedCategory, setSelectedCategory] = useState('');
   const [targetDays, setTargetDays] = useState(30);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -82,6 +77,7 @@ export default function AddPlaylistModal({
   const handleAddCurated = (demo) => {
     const newPlaylist = {
       ...demo,
+      category: selectedCategory || '',
       targetDays: Number(targetDays) || demo.targetDays || 30,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -92,6 +88,7 @@ export default function AddPlaylistModal({
 
   const handleClose = () => {
     setUrlInput('');
+    setSelectedCategory('');
     setPreviewData(null);
     setErrorMessage('');
     setIsLoading(false);
@@ -198,18 +195,13 @@ export default function AddPlaylistModal({
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-medium">Category</label>
-                  <select
-                    value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-[#101217] border border-[#232733] rounded-lg text-white focus:outline-none focus:border-blue-500"
-                  >
-                    {CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>{cat}</option>
-                    ))}
-                  </select>
-                </div>
+                <CategorySelector
+                  categories={categories}
+                  value={selectedCategory}
+                  onChange={setSelectedCategory}
+                  onCreateCategory={onCreateCategory}
+                  onDeleteCategory={onDeleteCategory}
+                />
               </div>
 
               {/* Fetched Preview */}

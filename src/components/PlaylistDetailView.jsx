@@ -306,7 +306,14 @@ export default function PlaylistDetailView({
         
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-xs text-slate-400 font-medium">{playlist.channel}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs text-slate-400 font-medium">{playlist.channel}</span>
+              {playlist.category && (
+                <span className="px-2 py-0.5 text-[10px] font-medium rounded bg-[#232733] text-slate-300">
+                  {playlist.category}
+                </span>
+              )}
+            </div>
             <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight">
               {playlist.title}
             </h1>

@@ -1,13 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar } from 'lucide-react';
+import { X } from 'lucide-react';
 import { calculatePacing } from '../utils/calculator';
+import CategorySelector from './CategorySelector';
 
-export default function EditTargetModal({ isOpen, onClose, playlist, onSaveTarget }) {
+export default function EditTargetModal({
+  isOpen,
+  onClose,
+  playlist,
+  onSaveTarget,
+  categories = [],
+  onCreateCategory,
+  onDeleteCategory
+}) {
   const [days, setDays] = useState(30);
+  const [category, setCategory] = useState('');
 
   useEffect(() => {
     if (playlist) {
       setDays(playlist.targetDays || 30);
+      setCategory(playlist.category || '');
     }
   }, [playlist]);
 
@@ -28,7 +39,7 @@ export default function EditTargetModal({ isOpen, onClose, playlist, onSaveTarge
   });
 
   const handleSave = () => {
-    onSaveTarget(playlist.id, Math.max(1, Number(days) || 1));
+    onSaveTarget(playlist.id, Math.max(1, Number(days) || 1), category);
     onClose();
   };
 
@@ -38,7 +49,7 @@ export default function EditTargetModal({ isOpen, onClose, playlist, onSaveTarge
         
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#232733]">
-          <h2 className="text-sm font-semibold text-white">Target Days</h2>
+          <h2 className="text-sm font-semibold text-white">Edit Course Settings</h2>
           <button 
             onClick={onClose}
             className="p-1 rounded text-slate-400 hover:text-white transition"
@@ -80,6 +91,15 @@ export default function EditTargetModal({ isOpen, onClose, playlist, onSaveTarge
               </div>
             </div>
           </div>
+
+          {/* Category Selector */}
+          <CategorySelector
+            categories={categories}
+            value={category}
+            onChange={setCategory}
+            onCreateCategory={onCreateCategory}
+            onDeleteCategory={onDeleteCategory}
+          />
 
           {/* Quick recalculated rate */}
           <div className="p-3 rounded-lg bg-[#101217] border border-[#232733] space-y-1 text-slate-400">

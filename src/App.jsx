@@ -17,7 +17,9 @@ import {
   getApiKey, 
   saveApiKey, 
   getStudyLogs, 
-  recordStudyActivity 
+  recordStudyActivity,
+  getSavedCategories,
+  saveCategories
 } from './utils/storage';
 import { calculateStreak } from './utils/calculator';
 import { syncPlaylistWithYouTube } from './utils/youtubeApi';
@@ -28,6 +30,7 @@ export default function App() {
   const [activeId, setActiveId] = useState(null);
   const [apiKey, setApiKeyState] = useState('');
   const [studyLogs, setStudyLogs] = useState({});
+  const [customCategories, setCustomCategories] = useState([]);
   const [view, setView] = useState('list'); // 'list' | 'detail'
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,14 +82,45 @@ export default function App() {
     return pl;
   };
 
+  const DEMO_IDS = new Set([
+    'PLu0W_9lII9agq5TrH9XLIKQvv0iaF2X3w',
+    'PLfqMhTWNBTe0b2nM6JHVCnFa64j46Uu03',
+    'PL-osiE80TeTt2d9bfVy4422744PEFLgkZ',
+  ]);
+  const LEGACY_PRESET_CATEGORIES = new Set([
+    'Web Development',
+    'DSA & Coding',
+    'Python & AI',
+  ]);
+
   const loadData = () => {
     const rawPlaylists = getSavedPlaylists();
-    const loadedPlaylists = rawPlaylists.map(ensureOldestFirst);
+    const loadedCategories = getSavedCategories();
+
+    let cleanedAny = false;
+    const loadedPlaylists = rawPlaylists.map((rawPl) => {
+      const pl = ensureOldestFirst(rawPl);
+      if (
+        DEMO_IDS.has(pl.id) &&
+        LEGACY_PRESET_CATEGORIES.has(pl.category) &&
+        !loadedCategories.includes(pl.category)
+      ) {
+        cleanedAny = true;
+        return { ...pl, category: '' };
+      }
+      return pl;
+    });
+
+    if (cleanedAny) {
+      savePlaylists(loadedPlaylists);
+    }
+
     const loadedActiveId = getActivePlaylistId(loadedPlaylists);
     const loadedApiKey = getApiKey();
     const loadedLogs = getStudyLogs();
 
     setPlaylists(loadedPlaylists);
+    setCustomCategories(loadedCategories);
     setActiveId(loadedActiveId);
     setApiKeyState(loadedApiKey);
     setStudyLogs(loadedLogs);
@@ -193,14 +227,42 @@ export default function App() {
     updatePlaylists(updated);
   };
 
-  const handleSaveTargetDays = (playlistId, newTargetDays) => {
+  const handleSaveTargetDays = (playlistId, newTargetDays, newCategory) => {
     const updated = playlists.map((pl) => {
       if (pl.id === playlistId) {
-        return { ...pl, targetDays: newTargetDays };
+        return {
+          ...pl,
+          targetDays: newTargetDays,
+          ...(newCategory !== undefined ? { category: newCategory } : {}),
+        };
       }
       return pl;
     });
     updatePlaylists(updated);
+  };
+
+  const handleCreateCategory = (categoryName) => {
+    const trimmed = categoryName.trim();
+    if (!trimmed) return;
+    if (customCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) return;
+    const updated = [...customCategories, trimmed];
+    setCustomCategories(updated);
+    saveCategories(updated);
+  };
+
+  const handleDeleteCategory = (categoryName) => {
+    const updatedCategories = customCategories.filter((c) => c !== categoryName);
+    setCustomCategories(updatedCategories);
+    saveCategories(updatedCategories);
+
+    const updatedPlaylists = playlists.map((pl) =>
+      pl.category === categoryName ? { ...pl, category: '' } : pl
+    );
+    updatePlaylists(updatedPlaylists);
+
+    if (selectedCategory === categoryName) {
+      setSelectedCategory('All');
+    }
   };
 
   const handleSaveApiKey = (newKey) => {
@@ -233,7 +295,10 @@ export default function App() {
 
   const streakData = calculateStreak(studyLogs);
   const activePlaylist = playlists.find((p) => p.id === activeId) || playlists[0];
-  const categories = ['All', ...new Set(playlists.map((p) => p.category).filter(Boolean))];
+  const categories = [
+    'All',
+    ...new Set([...customCategories, ...playlists.map((p) => p.category).filter(Boolean)]),
+  ];
 
   const filteredPlaylists = playlists.filter((pl) => {
     const matchCat = selectedCategory === 'All' || pl.category === selectedCategory;
@@ -308,7 +373,7 @@ export default function App() {
             </div>
 
             {/* Category Filter Tabs */}
-            {categories.length > 2 && (
+            {categories.length > 1 && (
               <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
                 {categories.map((cat) => (
                   <button
@@ -374,6 +439,9 @@ export default function App() {
         onAddPlaylist={handleAddPlaylist}
         apiKey={apiKey}
         onOpenSettings={() => setIsSettingsModalOpen(true)}
+        categories={customCategories}
+        onCreateCategory={handleCreateCategory}
+        onDeleteCategory={handleDeleteCategory}
       />
 
       <DailyTrackerModal
@@ -395,6 +463,9 @@ export default function App() {
         onClose={() => setEditingTargetPlaylist(null)}
         playlist={editingTargetPlaylist}
         onSaveTarget={handleSaveTargetDays}
+        categories={customCategories}
+        onCreateCategory={handleCreateCategory}
+        onDeleteCategory={handleDeleteCategory}
       />
 
       <InstallModal

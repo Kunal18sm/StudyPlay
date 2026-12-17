@@ -90,10 +90,17 @@ export default function PlaylistCard({
         
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-[11px] text-slate-400 truncate">
-              {playlist.channel}
-            </span>
-            <span className={`px-2 py-0.5 text-[10px] font-medium rounded ${
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[11px] text-slate-400 truncate">
+                {playlist.channel}
+              </span>
+              {playlist.category && (
+                <span className="px-1.5 py-0.5 text-[10px] rounded bg-[#232733] text-slate-300 shrink-0 truncate max-w-[100px]">
+                  {playlist.category}
+                </span>
+              )}
+            </div>
+            <span className={`px-2 py-0.5 text-[10px] font-medium rounded shrink-0 ${
               pacing.paceStatus === 'completed'
                 ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
                 : pacing.paceStatus === 'ahead'
