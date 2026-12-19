@@ -40,7 +40,7 @@ export default function App() {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isAnalyticsModalOpen, setIsAnalyticsModalOpen] = useState(false);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
-  const [editingTargetPlaylist, setEditingTargetPlaylist] = useState(null);
+  const [editingCategoryPlaylist, setEditingCategoryPlaylist] = useState(null);
 
   // PWA Install Hook
   const { isInstallable, isInstalled, isIOS, promptInstall } = usePwaInstall();
@@ -227,13 +227,12 @@ export default function App() {
     updatePlaylists(updated);
   };
 
-  const handleSaveTargetDays = (playlistId, newTargetDays, newCategory) => {
+  const handleSaveCategory = (playlistId, newCategory) => {
     const updated = playlists.map((pl) => {
       if (pl.id === playlistId) {
         return {
           ...pl,
-          targetDays: newTargetDays,
-          ...(newCategory !== undefined ? { category: newCategory } : {}),
+          category: newCategory ?? '',
         };
       }
       return pl;
@@ -332,7 +331,7 @@ export default function App() {
             playlist={activePlaylist}
             onBack={() => setView('list')}
             onToggleVideo={handleToggleVideo}
-            onEditTarget={(pl) => setEditingTargetPlaylist(pl)}
+            onEditCategory={(pl) => setEditingCategoryPlaylist(pl)}
             onMarkAllWatched={handleMarkAllWatched}
             onResetProgress={handleResetProgress}
             onSyncPlaylist={handleSyncPlaylist}
@@ -415,7 +414,7 @@ export default function App() {
                       setActivePlaylistId(id);
                       setView('detail');
                     }}
-                    onEditTarget={(playlistToEdit) => setEditingTargetPlaylist(playlistToEdit)}
+                    onEditCategory={(playlistToEdit) => setEditingCategoryPlaylist(playlistToEdit)}
                     onDelete={handleDeletePlaylist}
                     onSync={handleSyncPlaylist}
                   />
@@ -459,10 +458,10 @@ export default function App() {
       />
 
       <EditTargetModal
-        isOpen={Boolean(editingTargetPlaylist)}
-        onClose={() => setEditingTargetPlaylist(null)}
-        playlist={editingTargetPlaylist}
-        onSaveTarget={handleSaveTargetDays}
+        isOpen={Boolean(editingCategoryPlaylist)}
+        onClose={() => setEditingCategoryPlaylist(null)}
+        playlist={editingCategoryPlaylist}
+        onSaveCategory={handleSaveCategory}
         categories={customCategories}
         onCreateCategory={handleCreateCategory}
         onDeleteCategory={handleDeleteCategory}

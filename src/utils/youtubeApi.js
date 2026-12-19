@@ -445,7 +445,7 @@ export async function fetchPlaylistPublicFallback(playlistId) {
 /**
  * Instant Custom Course Creator: No API Key needed!
  */
-export function createManualPlaylist({ title, totalVideos, avgMinutesPerVideo, targetDays, category, playlistUrl }) {
+export function createManualPlaylist({ title, totalVideos, avgMinutesPerVideo, category, playlistUrl }) {
   const vidCount = Math.max(1, parseInt(totalVideos) || 10);
   const avgSec = Math.max(60, (parseInt(avgMinutesPerVideo) || 20) * 60);
   const totalSec = vidCount * avgSec;
@@ -473,7 +473,6 @@ export function createManualPlaylist({ title, totalVideos, avgMinutesPerVideo, t
     totalVideos: vidCount,
     totalSeconds: totalSec,
     totalDurationFormatted: formatDuration(totalSec),
-    targetDays: Number(targetDays) || 30,
     videos,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -620,7 +619,6 @@ export const DEMO_PLAYLISTS = [
     totalVideos: 30,
     totalSeconds: 30 * 18 * 60,
     totalDurationFormatted: '9h 0m',
-    targetDays: 30,
     videos: Array.from({ length: 30 }, (_, i) => ({
       id: `demo_webdev_${i + 1}`,
       youtubeId: i === 0 ? 'tVzUXW6siu0' : 'kJEsTjH5mVg',
@@ -643,7 +641,6 @@ export const DEMO_PLAYLISTS = [
     totalVideos: 40,
     totalSeconds: 40 * 25 * 60,
     totalDurationFormatted: '16h 40m',
-    targetDays: 45,
     videos: Array.from({ length: 40 }, (_, i) => ({
       id: `demo_dsa_${i + 1}`,
       youtubeId: 'z9bZufPHFLU',
@@ -666,7 +663,6 @@ export const DEMO_PLAYLISTS = [
     totalVideos: 25,
     totalSeconds: 25 * 22 * 60,
     totalDurationFormatted: '9h 10m',
-    targetDays: 25,
     videos: Array.from({ length: 25 }, (_, i) => ({
       id: `demo_py_${i + 1}`,
       youtubeId: 'YYXdXT2l-Gg',

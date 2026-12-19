@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Clock, Video, Trash2, Edit3, ArrowRight, RefreshCw, Copy, Check } from 'lucide-react';
-import { calculatePacing } from '../utils/calculator';
+import { Trash2, Edit3, RefreshCw, Copy, Check } from 'lucide-react';
+import { calculateProgress } from '../utils/calculator';
 import { getCourseYouTubeUrl } from '../utils/youtubeApi';
 
 export default function PlaylistCard({ 
   playlist, 
   onSelect, 
-  onEditTarget, 
+  onEditCategory, 
   onDelete,
   onSync 
 }) {
@@ -42,13 +42,11 @@ export default function PlaylistCard({
     ?.filter((v) => v.watched)
     .reduce((acc, v) => acc + (v.durationSeconds || 0), 0) || 0;
 
-  const pacing = calculatePacing({
+  const progress = calculateProgress({
     totalVideos: playlist.totalVideos || playlist.videos?.length || 0,
     watchedVideos,
     totalSeconds: playlist.totalSeconds || 0,
     watchedSeconds,
-    targetDays: playlist.targetDays || 30,
-    createdAt: playlist.createdAt,
   });
 
   const handleSyncClick = async (e) => {
@@ -82,7 +80,7 @@ export default function PlaylistCard({
             {playlist.totalVideos} {playlist.totalVideos === 1 ? 'video' : 'videos'} • {playlist.totalDurationFormatted}
           </span>
           <span className="px-2 py-0.5 rounded bg-black/80 font-mono font-medium">
-            {pacing.completionPercentage}%
+            {progress.completionPercentage}%
           </span>
         </div>
       </div>
@@ -102,17 +100,11 @@ export default function PlaylistCard({
                 </span>
               )}
             </div>
-            <span className={`px-2 py-0.5 text-[10px] font-medium rounded shrink-0 ${
-              pacing.paceStatus === 'completed'
-                ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
-                : pacing.paceStatus === 'ahead'
-                ? 'bg-blue-950/60 text-blue-300 border border-blue-800/60'
-                : pacing.paceStatus === 'behind'
-                ? 'bg-amber-950/60 text-amber-400 border border-amber-800/60'
-                : 'bg-slate-800 text-slate-300'
-            }`}>
-              {pacing.paceStatusText}
-            </span>
+            {progress.isCompleted && (
+              <span className="px-2 py-0.5 text-[10px] font-medium rounded shrink-0 bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
+                Completed
+              </span>
+            )}
           </div>
 
           <h3 className="text-sm font-semibold text-slate-100 line-clamp-1 group-hover:text-blue-400 transition">
@@ -124,22 +116,24 @@ export default function PlaylistCard({
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
             <span>{watchedVideos} / {playlist.totalVideos} watched</span>
-            <span>{pacing.remainingDurationFormatted} left</span>
+            <span>{progress.remainingDurationFormatted} left</span>
           </div>
           <div className="w-full h-1.5 bg-[#232733] rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                pacing.completionPercentage === 100 ? 'bg-emerald-500' : 'bg-blue-500'
+                progress.completionPercentage === 100 ? 'bg-emerald-500' : 'bg-blue-500'
               }`}
-              style={{ width: `${pacing.completionPercentage}%` }}
+              style={{ width: `${progress.completionPercentage}%` }}
             />
           </div>
         </div>
 
-        {/* Target Daily Pacing summary & Actions */}
+        {/* Footer Summary & Actions */}
         <div className="pt-2 border-t border-[#232733] flex items-center justify-between text-xs text-slate-400">
           <div className="font-mono text-[11px]">
-            Goal: <strong className="text-slate-200">~{pacing.dailyVideosNeeded} vid/day</strong> ({pacing.remainingDays}d left)
+            {progress.isCompleted
+              ? <span className="text-emerald-400">All watched</span>
+              : <span>{progress.remainingVideos} {progress.remainingVideos === 1 ? 'video' : 'videos'} left</span>}
           </div>
 
           <div className="flex items-center space-x-1" onClick={(e) => e.stopPropagation()}>
@@ -150,7 +144,7 @@ export default function PlaylistCard({
                   ? 'text-emerald-400 bg-emerald-950/40'
                   : 'text-slate-400 hover:text-white hover:bg-[#232733]'
               }`}
-              title={copied ? 'Playlist Link Copied!' : 'Copy YouTube playlist link'}
+              title={copied ? 'Link Copied!' : 'Copy YouTube link'}
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
@@ -158,14 +152,14 @@ export default function PlaylistCard({
               onClick={handleSyncClick}
               disabled={isSyncing}
               className="p-1 rounded text-slate-400 hover:text-emerald-400 hover:bg-[#232733] transition"
-              title="Sync with latest YouTube playlist"
+              title="Sync with latest YouTube"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-emerald-400' : ''}`} />
             </button>
             <button
-              onClick={() => onEditTarget(playlist)}
+              onClick={() => onEditCategory(playlist)}
               className="p-1 rounded text-slate-400 hover:text-white hover:bg-[#232733] transition"
-              title="Edit Target Days"
+              title="Edit Category"
             >
               <Edit3 className="w-3.5 h-3.5" />
             </button>

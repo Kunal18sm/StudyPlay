@@ -1,75 +1,19 @@
 import { formatDuration } from './youtubeApi';
 
 /**
- * Calculates study pacing, required daily rate, deadline details, and track status.
+ * Calculates course completion progress and remaining time.
  */
-export function calculatePacing({ totalVideos, watchedVideos, totalSeconds, watchedSeconds, targetDays, createdAt }) {
+export function calculateProgress({ totalVideos, watchedVideos, totalSeconds, watchedSeconds }) {
   const remainingVideos = Math.max(0, totalVideos - watchedVideos);
   const remainingSeconds = Math.max(0, totalSeconds - watchedSeconds);
   const completionPercentage = totalVideos > 0 ? Math.round((watchedVideos / totalVideos) * 100) : 0;
-
-  // Calculate elapsed days since creation / start
-  const createdDate = createdAt ? new Date(createdAt) : new Date();
-  const now = new Date();
-  const diffMs = now - createdDate;
-  const elapsedDays = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1);
-
-  // Target Days calculation
-  const totalTargetDays = targetDays || 30;
-  const remainingDays = Math.max(1, totalTargetDays - elapsedDays + 1);
-
-  // Daily requirements
-  const dailyVideosNeeded = Math.ceil(remainingVideos / remainingDays);
-  const dailySecondsNeeded = Math.round(remainingSeconds / remainingDays);
-
-  // Expected progress by today according to the linear pacing
-  const expectedWatchedByNow = Math.min(totalVideos, Math.round((elapsedDays / totalTargetDays) * totalVideos));
-  const diffFromExpected = watchedVideos - expectedWatchedByNow;
-
-  let paceStatus = 'on_track';
-  let paceStatusText = 'On Track';
-  let paceBadgeColor = 'emerald'; // green
-
-  if (completionPercentage === 100) {
-    paceStatus = 'completed';
-    paceStatusText = 'Completed! 🎉';
-    paceBadgeColor = 'cyan';
-  } else if (diffFromExpected >= 2) {
-    paceStatus = 'ahead';
-    paceStatusText = `${diffFromExpected} videos ahead! 🚀`;
-    paceBadgeColor = 'emerald';
-  } else if (diffFromExpected <= -2) {
-    paceStatus = 'behind';
-    paceStatusText = `${Math.abs(diffFromExpected)} videos behind ⚠️`;
-    paceBadgeColor = 'amber';
-  }
-
-  // Target deadline date
-  const deadlineDate = new Date(createdDate);
-  deadlineDate.setDate(deadlineDate.getDate() + totalTargetDays);
-  const formattedDeadline = deadlineDate.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 
   return {
     remainingVideos,
     remainingSeconds,
     remainingDurationFormatted: formatDuration(remainingSeconds),
     completionPercentage,
-    elapsedDays,
-    totalTargetDays,
-    remainingDays,
-    dailyVideosNeeded,
-    dailySecondsNeeded,
-    dailyDurationFormatted: formatDuration(dailySecondsNeeded),
-    expectedWatchedByNow,
-    diffFromExpected,
-    paceStatus,
-    paceStatusText,
-    paceBadgeColor,
-    formattedDeadline,
+    isCompleted: totalVideos > 0 && remainingVideos === 0,
   };
 }
 

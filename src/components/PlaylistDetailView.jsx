@@ -4,8 +4,6 @@ import {
   Play, 
   CheckCircle2, 
   Circle, 
-  Clock, 
-  Calendar, 
   Search, 
   Edit3, 
   RotateCcw, 
@@ -15,9 +13,10 @@ import {
   Check,
   AlertCircle,
   ArrowUpDown,
-  Copy
+  Copy,
+  Tag
 } from 'lucide-react';
-import { calculatePacing } from '../utils/calculator';
+import { calculateProgress } from '../utils/calculator';
 import { getSpeedCalculations, formatDuration, getCourseYouTubeUrl } from '../utils/youtubeApi';
 import { triggerConfetti } from '../utils/confetti';
 
@@ -25,7 +24,7 @@ export default function PlaylistDetailView({
   playlist, 
   onBack, 
   onToggleVideo, 
-  onEditTarget, 
+  onEditCategory, 
   onResetProgress,
   onSyncPlaylist
 }) {
@@ -45,13 +44,11 @@ export default function PlaylistDetailView({
     ?.filter((v) => v.watched)
     .reduce((acc, v) => acc + (v.durationSeconds || 0), 0) || 0;
 
-  const pacing = calculatePacing({
+  const progress = calculateProgress({
     totalVideos: playlist.totalVideos || playlist.videos?.length || 0,
     watchedVideos: watchedVideosCount,
     totalSeconds: playlist.totalSeconds || 0,
     watchedSeconds,
-    targetDays: playlist.targetDays || 30,
-    createdAt: playlist.createdAt,
   });
 
   const speedOptions = getSpeedCalculations(playlist.totalSeconds || 0);
@@ -258,11 +255,12 @@ export default function PlaylistDetailView({
           </button>
 
           <button
-            onClick={() => onEditTarget(playlist)}
+            onClick={() => onEditCategory(playlist)}
             className="flex items-center space-x-1 text-xs text-slate-300 hover:text-white px-3 py-1.5 rounded-lg bg-[#161821] border border-[#232733] hover:bg-[#202330] transition"
+            title="Edit Category"
           >
-            <Calendar className="w-3.5 h-3.5 text-blue-400" />
-            <span>Target: {pacing.totalTargetDays}d</span>
+            <Tag className="w-3.5 h-3.5 text-blue-400" />
+            <span>{playlist.category || 'Category'}</span>
             <Edit3 className="w-3 h-3 text-slate-500 ml-1" />
           </button>
 
@@ -350,43 +348,26 @@ export default function PlaylistDetailView({
         </div>
 
         {/* Compact Key Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#232733] text-xs">
+        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-[#232733] text-xs">
           
           <div className="space-y-0.5">
             <span className="text-slate-500 text-[11px]">Progress</span>
             <div className="font-semibold text-slate-200">
-              {watchedVideosCount} / {playlist.totalVideos} ({pacing.completionPercentage}%)
+              {watchedVideosCount} / {playlist.totalVideos} ({progress.completionPercentage}%)
             </div>
           </div>
 
           <div className="space-y-0.5">
             <span className="text-slate-500 text-[11px]">Remaining Time</span>
             <div className="font-semibold text-slate-200">
-              {pacing.remainingDurationFormatted}
+              {progress.remainingDurationFormatted}
             </div>
           </div>
 
           <div className="space-y-0.5">
-            <span className="text-slate-500 text-[11px]">Daily Target</span>
+            <span className="text-slate-500 text-[11px]">Remaining Videos</span>
             <div className="font-semibold text-slate-200">
-              ~{pacing.dailyVideosNeeded} vid ({pacing.dailyDurationFormatted}/d)
-            </div>
-          </div>
-
-          <div className="space-y-0.5">
-            <span className="text-slate-500 text-[11px]">Pace Status</span>
-            <div>
-              <span className={`px-2 py-0.5 text-[10px] font-medium rounded ${
-                pacing.paceStatus === 'completed'
-                  ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
-                  : pacing.paceStatus === 'ahead'
-                  ? 'bg-blue-950/60 text-blue-300 border border-blue-800/60'
-                  : pacing.paceStatus === 'behind'
-                  ? 'bg-amber-950/60 text-amber-400 border border-amber-800/60'
-                  : 'bg-slate-800 text-slate-300'
-              }`}>
-                {pacing.paceStatusText}
-              </span>
+              {progress.isCompleted ? 'Completed' : `${progress.remainingVideos} left`}
             </div>
           </div>
 
@@ -396,9 +377,9 @@ export default function PlaylistDetailView({
         <div className="w-full h-1.5 bg-[#232733] rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              pacing.completionPercentage === 100 ? 'bg-emerald-500' : 'bg-blue-500'
+              progress.completionPercentage === 100 ? 'bg-emerald-500' : 'bg-blue-500'
             }`}
-            style={{ width: `${pacing.completionPercentage}%` }}
+            style={{ width: `${progress.completionPercentage}%` }}
           />
         </div>
 
@@ -451,7 +432,7 @@ export default function PlaylistDetailView({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Remaining ({pacing.remainingVideos})
+                Remaining ({progress.remainingVideos})
               </button>
               <button
                 onClick={() => setFilter('watched')}

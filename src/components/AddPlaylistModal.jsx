@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
 import { 
   X, 
-  Link as LinkIcon, 
-  Clock, 
-  Video, 
-  Calendar, 
-  Tag, 
   Loader2, 
-  CheckCircle2, 
-  ArrowRight,
   ShieldCheck
 } from 'lucide-react';
 import { 
@@ -31,7 +24,6 @@ export default function AddPlaylistModal({
   const [tab, setTab] = useState('url'); // 'url' | 'curated'
   const [urlInput, setUrlInput] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
-  const [targetDays, setTargetDays] = useState(30);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [previewData, setPreviewData] = useState(null);
@@ -69,7 +61,6 @@ export default function AddPlaylistModal({
     const newPlaylist = {
       ...previewData,
       category: selectedCategory,
-      targetDays: Number(targetDays) || 30,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -82,7 +73,6 @@ export default function AddPlaylistModal({
     const newPlaylist = {
       ...demo,
       category: selectedCategory || '',
-      targetDays: Number(targetDays) || demo.targetDays || 30,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -98,10 +88,6 @@ export default function AddPlaylistModal({
     setIsLoading(false);
     onClose();
   };
-
-  const previewDailyVideos = previewData 
-    ? Math.ceil(previewData.totalVideos / Math.max(1, targetDays)) 
-    : 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
@@ -191,28 +177,14 @@ export default function AddPlaylistModal({
                 </div>
               )}
 
-              {/* Target Days & Category */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-medium">Target Days to Complete</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="365"
-                    value={targetDays}
-                    onChange={(e) => setTargetDays(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-full px-3 py-1.5 bg-[#101217] border border-[#232733] rounded-lg text-white focus:outline-none focus:border-blue-500 font-mono"
-                  />
-                </div>
-
-                <CategorySelector
-                  categories={categories}
-                  value={selectedCategory}
-                  onChange={setSelectedCategory}
-                  onCreateCategory={onCreateCategory}
-                  onDeleteCategory={onDeleteCategory}
-                />
-              </div>
+              {/* Category */}
+              <CategorySelector
+                categories={categories}
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                onCreateCategory={onCreateCategory}
+                onDeleteCategory={onDeleteCategory}
+              />
 
               {/* Fetched Preview */}
               {previewData && (
@@ -231,8 +203,6 @@ export default function AddPlaylistModal({
                       </span>
                       <span>•</span>
                       <span className="text-slate-200">{previewData.totalDurationFormatted}</span>
-                      <span>•</span>
-                      <span className="text-blue-400">~{previewDailyVideos} vid/day</span>
                     </div>
                   </div>
                 </div>
