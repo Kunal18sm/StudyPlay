@@ -12,8 +12,9 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { 
-  extractPlaylistId, 
-  fetchPlaylistFromApi, 
+  parseYouTubeInput, 
+  fetchPlaylistFromApi,
+  fetchSingleVideoFromApi,
   DEMO_PLAYLISTS 
 } from '../utils/youtubeApi';
 import CategorySelector from './CategorySelector';
@@ -39,10 +40,10 @@ export default function AddPlaylistModal({
 
   const handleFetchPreview = async () => {
     setErrorMessage('');
-    const playlistId = extractPlaylistId(urlInput);
+    const parsed = parseYouTubeInput(urlInput);
 
-    if (!playlistId) {
-      setErrorMessage('Please enter a valid YouTube Playlist URL or Playlist ID.');
+    if (!parsed) {
+      setErrorMessage('Please enter a valid YouTube Playlist or Video URL / ID.');
       return;
     }
 
@@ -50,10 +51,13 @@ export default function AddPlaylistModal({
 
     try {
       // Direct call using secure API key from .env / state
-      const data = await fetchPlaylistFromApi(playlistId, apiKey);
+      const data =
+        parsed.type === 'playlist'
+          ? await fetchPlaylistFromApi(parsed.id, apiKey)
+          : await fetchSingleVideoFromApi(parsed.id, apiKey);
       setPreviewData(data);
     } catch (err) {
-      setErrorMessage(err.message || 'Error fetching playlist from YouTube API.');
+      setErrorMessage(err.message || 'Error fetching from YouTube API.');
     } finally {
       setIsLoading(false);
     }
@@ -106,7 +110,7 @@ export default function AddPlaylistModal({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#232733]">
           <div className="flex items-center space-x-2">
-            <h2 className="text-sm font-semibold text-white">Add Playlist</h2>
+            <h2 className="text-sm font-semibold text-white">Add Playlist / Video</h2>
             <span className="flex items-center space-x-1 text-[10px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded font-medium">
               <ShieldCheck className="w-3 h-3" />
               <span>Official YouTube API Active</span>
@@ -130,7 +134,7 @@ export default function AddPlaylistModal({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            YouTube Playlist Link
+            YouTube Link
           </button>
           <button
             onClick={() => { setTab('curated'); setErrorMessage(''); }}
@@ -151,7 +155,7 @@ export default function AddPlaylistModal({
             <>
               {/* URL Input */}
               <div className="space-y-1">
-                <label className="text-slate-300 font-medium">YouTube Playlist URL or ID</label>
+                <label className="text-slate-300 font-medium">YouTube Playlist or Video URL / ID</label>
                 <div className="flex items-center space-x-2">
                   <input
                     type="text"
@@ -161,7 +165,13 @@ export default function AddPlaylistModal({
                       setPreviewData(null);
                       setErrorMessage('');
                     }}
-                    placeholder="https://www.youtube.com/playlist?list=PL..."
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && urlInput.trim() && !isLoading) {
+                        e.preventDefault();
+                        handleFetchPreview();
+                      }
+                    }}
+                    placeholder="https://youtube.com/playlist?list=... or watch?v=..."
                     className="flex-1 px-3 py-2 bg-[#101217] border border-[#232733] rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-mono text-xs"
                   />
                   <button
@@ -216,7 +226,9 @@ export default function AddPlaylistModal({
                     <h4 className="text-xs font-semibold text-white truncate">{previewData.title}</h4>
                     <p className="text-[11px] text-slate-400 truncate">{previewData.channel}</p>
                     <div className="flex items-center space-x-2 mt-1 text-[11px] text-slate-400 font-mono">
-                      <span className="text-slate-200">{previewData.totalVideos} videos</span>
+                      <span className="text-slate-200">
+                        {previewData.totalVideos} {previewData.totalVideos === 1 ? 'video' : 'videos'}
+                      </span>
                       <span>•</span>
                       <span className="text-slate-200">{previewData.totalDurationFormatted}</span>
                       <span>•</span>

@@ -18,7 +18,7 @@ import {
   Copy
 } from 'lucide-react';
 import { calculatePacing } from '../utils/calculator';
-import { getSpeedCalculations, formatDuration } from '../utils/youtubeApi';
+import { getSpeedCalculations, formatDuration, getCourseYouTubeUrl } from '../utils/youtubeApi';
 import { triggerConfetti } from '../utils/confetti';
 
 export default function PlaylistDetailView({ 
@@ -136,12 +136,11 @@ export default function PlaylistDetailView({
     }
   };
 
-  // Copy Playlist Link (1-click)
+  // Copy Course (Playlist or Single Video) Link (1-click)
   const handleCopyPlaylistLink = async (e) => {
     e?.stopPropagation();
-    const pId = playlist.id;
-    if (!pId) return;
-    const url = `https://www.youtube.com/playlist?list=${pId}`;
+    const url = getCourseYouTubeUrl(playlist);
+    if (!url) return;
 
     try {
       if (navigator?.clipboard?.writeText) {

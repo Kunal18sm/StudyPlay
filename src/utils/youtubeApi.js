@@ -7,7 +7,7 @@ export function extractPlaylistId(urlOrId) {
   if (!urlOrId) return null;
   const trimmed = urlOrId.trim();
 
-  // If user pasted just the ID (e.g., PL4cUxeGkcC9gUdyb8eA3Q2hUvN4iUv...)
+  // If user pasted just the playlist ID (e.g., PL4cUxeGkcC9gUdyb8eA3Q2hUvN4iUv...)
   if (/^[a-zA-Z0-9_-]{12,}$/.test(trimmed) && !trimmed.includes('http')) {
     return trimmed;
   }
@@ -26,6 +26,80 @@ export function extractPlaylistId(urlOrId) {
   }
 
   return null;
+}
+
+/**
+ * Extracts 11-char YouTube video ID from watch, youtu.be, shorts, live, embed URLs, or raw ID.
+ */
+export function extractVideoId(urlOrId) {
+  if (!urlOrId) return null;
+  const trimmed = urlOrId.trim();
+
+  // Raw 11-character video ID
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    const host = url.hostname.replace(/^www\./, '');
+
+    if (host === 'youtu.be') {
+      const id = url.pathname.split('/').filter(Boolean)[0];
+      return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+
+    if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+      const vParam = url.searchParams.get('v');
+      if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) {
+        return vParam;
+      }
+
+      const pathParts = url.pathname.split('/').filter(Boolean);
+      if (['shorts', 'live', 'embed', 'v'].includes(pathParts[0]) && pathParts[1]) {
+        const id = pathParts[1];
+        return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+      }
+    }
+  } catch (e) {
+    const match = trimmed.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([a-zA-Z0-9_-]{11})/);
+    if (match && match[1]) {
+      return match[1];
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Parses user input as either a YouTube playlist or a single video.
+ */
+export function parseYouTubeInput(urlOrId) {
+  const playlistId = extractPlaylistId(urlOrId);
+  if (playlistId) {
+    return { type: 'playlist', id: playlistId };
+  }
+  const videoId = extractVideoId(urlOrId);
+  if (videoId) {
+    return { type: 'video', id: videoId };
+  }
+  return null;
+}
+
+/**
+ * Returns the canonical YouTube URL for either a playlist or a single video entry.
+ */
+export function getCourseYouTubeUrl(playlist) {
+  if (!playlist) return '';
+  if (playlist.isSingleVideo || String(playlist.id || '').startsWith('video_')) {
+    const vidId =
+      playlist.videoId ||
+      playlist.videos?.[0]?.youtubeId ||
+      playlist.videos?.[0]?.id ||
+      String(playlist.id || '').replace(/^video_/, '');
+    return vidId ? `https://www.youtube.com/watch?v=${vidId}` : '';
+  }
+  return playlist.id ? `https://www.youtube.com/playlist?list=${playlist.id}` : '';
 }
 
 /**
@@ -245,6 +319,69 @@ export async function fetchPlaylistFromApi(playlistId, apiKey) {
 }
 
 /**
+ * Fetches a single YouTube video via YouTube Data API v3 and wraps it as a 1-video course.
+ */
+export async function fetchSingleVideoFromApi(videoId, apiKey) {
+  const effectiveKey = (apiKey || import.meta.env.VITE_YOUTUBE_API_KEY || '').trim();
+  if (!effectiveKey) {
+    throw new Error('API Key missing. Please configure VITE_YOUTUBE_API_KEY in .env');
+  }
+
+  const videoUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${videoId}&key=${effectiveKey}`;
+  const res = await fetch(videoUrl);
+  const data = await res.json();
+
+  if (data.error) {
+    throw new Error(data.error.message || 'Error fetching video from YouTube API');
+  }
+
+  if (!data.items || data.items.length === 0) {
+    throw new Error('Video not found. Make sure it is Public or Unlisted (not Private).');
+  }
+
+  const item = data.items[0];
+  const snippet = item.snippet || {};
+  const durSeconds = parseISO8601Duration(item.contentDetails?.duration);
+  const durFormatted = formatDuration(durSeconds);
+  const title = snippet.title || 'Untitled Video';
+  const channelTitle = snippet.channelTitle || 'YouTube Creator';
+  const thumb =
+    snippet.thumbnails?.maxres?.url ||
+    snippet.thumbnails?.high?.url ||
+    snippet.thumbnails?.medium?.url ||
+    snippet.thumbnails?.default?.url ||
+    `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+
+  const videoEntry = {
+    id: videoId,
+    youtubeId: videoId,
+    position: 1,
+    title,
+    description: snippet.description || '',
+    thumbnail: thumb,
+    durationSeconds: durSeconds,
+    durationFormatted: durFormatted,
+    publishedAt: snippet.publishedAt || '',
+    watched: false,
+    watchedAt: null,
+    notes: '',
+  };
+
+  return {
+    id: `video_${videoId}`,
+    isSingleVideo: true,
+    videoId,
+    title,
+    channel: channelTitle,
+    thumbnail: thumb,
+    totalVideos: 1,
+    totalSeconds: durSeconds,
+    totalDurationFormatted: durFormatted,
+    videos: [videoEntry],
+  };
+}
+
+/**
  * Public Fallback: Tries public Invidious instances
  */
 export async function fetchPlaylistPublicFallback(playlistId) {
@@ -354,6 +491,42 @@ export async function syncPlaylistWithYouTube(existingPlaylist, apiKey) {
 
   if (existingPlaylist.id.startsWith('custom_')) {
     throw new Error('Custom courses cannot be synced with YouTube.');
+  }
+
+  // Handle single video sync
+  if (existingPlaylist.isSingleVideo || existingPlaylist.id.startsWith('video_')) {
+    const vidId =
+      existingPlaylist.videoId ||
+      existingPlaylist.videos?.[0]?.youtubeId ||
+      existingPlaylist.videos?.[0]?.id ||
+      existingPlaylist.id.replace(/^video_/, '');
+
+    const freshVideoCourse = await fetchSingleVideoFromApi(vidId, apiKey);
+    const oldVid = existingPlaylist.videos?.[0] || {};
+    const mergedVideo = {
+      ...freshVideoCourse.videos[0],
+      watched: Boolean(oldVid.watched),
+      watchedAt: oldVid.watchedAt || null,
+      notes: oldVid.notes || '',
+    };
+
+    return {
+      updatedPlaylist: {
+        ...existingPlaylist,
+        title: freshVideoCourse.title,
+        channel: freshVideoCourse.channel,
+        thumbnail: freshVideoCourse.thumbnail,
+        totalVideos: 1,
+        totalSeconds: freshVideoCourse.totalSeconds,
+        totalDurationFormatted: freshVideoCourse.totalDurationFormatted,
+        videos: [mergedVideo],
+        updatedAt: new Date().toISOString(),
+        lastSyncedAt: new Date().toISOString(),
+      },
+      newVideosAdded: 0,
+      diffCount: 0,
+      totalVideos: 1,
+    };
   }
 
   // 1. Fetch fresh data from YouTube API (or fallback mirror)

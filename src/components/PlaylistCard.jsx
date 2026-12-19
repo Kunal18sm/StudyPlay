@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Clock, Video, Trash2, Edit3, ArrowRight, RefreshCw, Copy, Check } from 'lucide-react';
 import { calculatePacing } from '../utils/calculator';
+import { getCourseYouTubeUrl } from '../utils/youtubeApi';
 
 export default function PlaylistCard({ 
   playlist, 
@@ -14,7 +15,8 @@ export default function PlaylistCard({
 
   const handleCopyPlaylistLink = async (e) => {
     e.stopPropagation();
-    const url = `https://www.youtube.com/playlist?list=${playlist.id}`;
+    const url = getCourseYouTubeUrl(playlist);
+    if (!url) return;
     try {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
@@ -77,7 +79,7 @@ export default function PlaylistCard({
         {/* Video count & duration badges */}
         <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] text-white">
           <span className="px-2 py-0.5 rounded bg-black/80 font-mono">
-            {playlist.totalVideos} videos • {playlist.totalDurationFormatted}
+            {playlist.totalVideos} {playlist.totalVideos === 1 ? 'video' : 'videos'} • {playlist.totalDurationFormatted}
           </span>
           <span className="px-2 py-0.5 rounded bg-black/80 font-mono font-medium">
             {pacing.completionPercentage}%
